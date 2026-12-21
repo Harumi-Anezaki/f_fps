@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>f_fps — 3D バトルロイヤル</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230e131a%22/><circle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22none%22 stroke=%22%2338d39f%22 stroke-width=%222.5%22/><circle cx=%2216%22 cy=%2216%22 r=%222%22 fill=%22%23f05a5a%22/></svg>" />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud-root" class="hud-hidden">
+      <div id="hud-damage-flash" class="hud-damage-flash"></div>
+      <div id="hud-zone-tint" class="hud-zone-tint"></div>
+
+      <div id="hud-scope-overlay" class="hud-scope-overlay hud-hidden">
+        <div class="hud-scope-ring">
+          <div class="hud-scope-line-h"></div>
+          <div class="hud-scope-line-v"></div>
+          <div class="hud-scope-dot"></div>
+        </div>
+        <div class="hud-scope-label">4X SCOPE</div>
+      </div>
+
+      <div class="hud-top-left">
+        <div class="hud-minimap-frame">
+          <canvas id="hud-minimap-canvas" width="160" height="160"></canvas>
+          <div id="hud-zone-status" class="hud-zone-status">待機 00:30</div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="hud-compass" class="hud-compass">N 000°</div>
+        <div id="hud-alert-banner" class="hud-alert-banner hud-hidden"></div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-counter-row">
+          <div class="hud-stat-chip"><span class="hud-stat-label">生存</span><span id="hud-alive" class="hud-stat-val">25</span></div>
+          <div class="hud-stat-chip"><span class="hud-stat-label">撃破</span><span id="hud-kills" class="hud-stat-val">0</span></div>
+        </div>
+        <div id="hud-killfeed" class="hud-killfeed"></div>
+      </div>
+
+      <div id="hud-crosshair" class="hud-crosshair">
+        <span class="hud-ch-top"></span>
+        <span class="hud-ch-bottom"></span>
+        <span class="hud-ch-left"></span>
+        <span class="hud-ch-right"></span>
+        <span class="hud-ch-dot"></span>
+      </div>
+      <div id="hud-hitmarker" class="hud-hitmarker hud-hidden"></div>
+
+      <div id="hud-interact-prompt" class="hud-interact-prompt hud-hidden"></div>
+      <div id="hud-drop-hint" class="hud-drop-hint hud-hidden"></div>
+      <div id="hud-heal-bar" class="hud-heal-bar hud-hidden">
+        <div id="hud-heal-label" class="hud-heal-label">回復中...</div>
+        <div class="hud-bar-track"><div id="hud-heal-fill" class="hud-bar-fill hud-fill-accent"></div></div>
+      </div>
+
+      <div id="hud-vehicle-panel" class="hud-vehicle-panel hud-hidden">
+        <div id="hud-vehicle-speed" class="hud-vehicle-speed">0 km/h</div>
+        <div class="hud-bar-track"><div id="hud-vehicle-hp-fill" class="hud-bar-fill hud-fill-warn"></div></div>
+      </div>
+
+      <div class="hud-bottom-center">
+        <div class="hud-armor-row">
+          <span id="hud-helmet" class="hud-gear-badge">頭 Lv0</span>
+          <span id="hud-vest" class="hud-gear-badge">胴 Lv0</span>
+          <span id="hud-perspective" class="hud-gear-badge hud-gear-accent">TPP</span>
+          <span id="hud-meds" class="hud-gear-badge">救急 0 / 包帯 0</span>
+        </div>
+        <div class="hud-hp-track"><div id="hud-hp-fill" class="hud-hp-fill"></div><span id="hud-hp-text" class="hud-hp-text">100</span></div>
+        <div class="hud-weapons-row">
+          <div id="hud-slot-0" class="hud-weapon-slot">1 素手</div>
+          <div id="hud-slot-1" class="hud-weapon-slot">2 空き</div>
+          <div id="hud-slot-2" class="hud-weapon-slot">3 素手</div>
+          <div class="hud-ammo-box"><span id="hud-ammo-mag">0</span><span class="hud-ammo-sep">/</span><span id="hud-ammo-reserve">0</span></div>
+        </div>
+      </div>
+
+      <div id="hud-fullmap-panel" class="hud-fullmap-panel hud-hidden">
+        <div class="hud-fullmap-header">作戦マップ（M / Tab で閉じる）</div>
+        <canvas id="hud-fullmap-canvas" width="480" height="480"></canvas>
+      </div>
+
+      <div id="hud-touch-controls" class="hud-touch-controls hud-hidden">
+        <div id="hud-joystick" class="hud-joystick">
+          <div id="hud-joystick-knob" class="hud-joystick-knob"></div>
+        </div>
+        <div class="hud-touch-top-actions">
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="map">マップ</button>
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="perspective">視点</button>
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="pause">停止</button>
+        </div>
+        <div class="hud-touch-bottom-weapons">
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="slot0">1</button>
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="slot1">2</button>
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="slot2">素手</button>
+          <button type="button" class="hud-touch-btn hud-touch-sm" data-touch-action="heal">回復</button>
+        </div>
+        <div class="hud-touch-right-pad">
+          <button type="button" class="hud-touch-btn hud-touch-fire" data-touch-hold="fire">射撃</button>
+          <button type="button" class="hud-touch-btn" data-touch-hold="ads">ADS</button>
+          <button type="button" class="hud-touch-btn" data-touch-action="jump">跳躍</button>
+          <button type="button" class="hud-touch-btn" data-touch-action="crouch">屈む</button>
+          <button type="button" class="hud-touch-btn" data-touch-action="reload">装填</button>
+          <button type="button" class="hud-touch-btn hud-touch-interact" data-touch-action="interact">降下/拾う</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="menu-root">
+      <section id="menu-title" class="menu-overlay">
+        <div class="menu-card">
+          <div class="menu-badge">BATTLE ROYALE / 25 SURVIVORS</div>
+          <h1 class="menu-title">WILDLANDS FPS</h1>
+          <p class="menu-subtitle">輸送機降下・車両運転・補給物資・FPP/TPP 切替対応の 3D バトルロイヤル</p>
+          <div id="menu-best-record" class="menu-record-box"></div>
+          <div class="menu-actions">
+            <button type="button" id="btn-play" class="menu-btn menu-btn-primary">出撃する</button>
+            <button type="button" id="btn-open-settings" class="menu-btn">設定</button>
+          </div>
+          <div class="menu-controls-grid">
+            <div><b>WASD</b> 移動 / 運転</div>
+            <div><b>マウス / 右画面</b> 視点</div>
+            <div><b>左クリック</b> 射撃</div>
+            <div><b>右クリック</b> ADS / 4x</div>
+            <div><b>F</b> 降下・拾得・乗車</div>
+            <div><b>V</b> FPP / TPP 切替</div>
+            <div><b>Space / C / Shift</b> 跳 / 屈 / 走</div>
+            <div><b>1-3 / R / H / M</b> 武器・装填・回復・地図</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="menu-pause" class="menu-overlay menu-hidden">
+        <div class="menu-card menu-card-compact">
+          <h2 class="menu-heading">一時停止</h2>
+          <div class="menu-actions-col">
+            <button type="button" id="btn-resume" class="menu-btn menu-btn-primary">ゲームに戻る</button>
+            <button type="button" id="btn-pause-settings" class="menu-btn">設定</button>
+            <button type="button" id="btn-restart" class="menu-btn">最初から出撃</button>
+            <button type="button" id="btn-to-title" class="menu-btn">タイトルへ戻る</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="menu-settings" class="menu-overlay menu-hidden">
+        <div class="menu-card menu-card-compact">
+          <h2 class="menu-heading">設定</h2>
+          <div class="menu-field">
+            <label for="set-sensitivity">マウス / タッチ感度 <span id="val-sensitivity">1.0</span></label>
+            <input id="set-sensitivity" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="menu-field">
+            <label for="set-volume">効果音ボリューム <span id="val-volume">70%</span></label>
+            <input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.7" />
+          </div>
+          <div class="menu-field">
+            <label for="set-perspective">デフォルト視点</label>
+            <select id="set-perspective" class="menu-select">
+              <option value="tpp">三人称（TPP・肩越し）</option>
+              <option value="fpp">一人称（FPP）</option>
+            </select>
+          </div>
+          <div class="menu-field">
+            <label for="set-touch">モバイル仮想パッド表示</label>
+            <select id="set-touch" class="menu-select">
+              <option value="auto">自動判定</option>
+              <option value="on">常に表示（ON）</option>
+              <option value="off">非表示（OFF）</option>
+            </select>
+          </div>
+          <div class="menu-actions-col">
+            <button type="button" id="btn-close-settings" class="menu-btn menu-btn-primary">保存して閉じる</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="menu-result" class="menu-overlay menu-hidden">
+        <div class="menu-card menu-card-compact">
+          <div id="result-badge" class="menu-badge">MATCH RESULT</div>
+          <h2 id="result-title" class="menu-heading">#1 勝者！</h2>
+          <div id="result-stats" class="menu-result-stats"></div>
+          <div class="menu-actions-col">
+            <button type="button" id="btn-result-retry" class="menu-btn menu-btn-primary">もう一度出撃</button>
+            <button type="button" id="btn-result-title" class="menu-btn">タイトルへ戻る</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -7,37 +7,57 @@ AIエージェントおよび開発者向けのプロジェクト共通規約で
 ## 1. Project Core（地図と絶対制約）
 
 ### プロジェクト概要
-- **名称**: `f_fps`
-- **種別**: `standard`（ブラウザで動作する 3D FPS ゲーム／クライアント完結 Web アプリ）
-- **技術スタック**: TypeScript（`strict: true`）+ Vite + Three.js（WebGL）+ Pointer Lock API + Web Audio API + HTML/CSS HUD オーバーレイ
+- **名称**: `f_fps`（画面表示名: `WILDLANDS FPS`）
+- **種別**: `standard`（ブラウザで動作する 3D バトルロイヤル FPS/TPS Web アプリ）
+- **技術スタック**: TypeScript（`strict: true`）+ Vite + Three.js（WebGL）+ Pointer Lock API + Touch Events + Web Audio API + HTML/CSS HUD オーバーレイ
 - **外部通信**: なし（外部 API キー・バックエンドサーバー不使用）
 
 ### ディレクトリ構成
-現在は初期ガードレールセットアップ段階です。ソースコード本体は実装フェーズで下記の標準構成に沿って作成します。
-
 ```text
 .
 ├── .gitignore                        # 環境変数・ビルド生成物・一時ファイル等の除外設定
 ├── AGENTS.md                         # 本ファイル（プロジェクト地図・絶対制約・実装規約）
+├── index.html                        # エントリ HTML（Canvas・HUD・タッチパッド・メニュー UI）
+├── package.json                      # 依存関係（three / vite / typescript）・npm スクリプト
+├── tsconfig.json                     # TypeScript 設定（strict: true）
+├── vite.config.ts                    # Vite ビルド設定（base: './'）
 ├── docs/
 │   ├── SPEC.md                       # 実装済み機能・画面・操作・保存データの正本
 │   ├── DECISIONS.md                  # 設計判断ログ・Non-Goals・改善バックログ
 │   └── VERIFY.md                     # 変更後の動作確認・スモークテスト手順
 ├── README.md / README.ja.md / README.zh-CN.md  # 英・日・中の3言語同期 README
-├── index.html                        # [予定] エントリ HTML（Canvas と HUD コンテナ）
-├── package.json                      # [予定] 依存関係・npm スクリプト定義
-├── tsconfig.json                     # [予定] TypeScript 設定（strict: true）
-├── vite.config.ts                    # [予定] Vite ビルド設定
-├── public/                           # [予定] 静的アセット（テクスチャ・音声等）
-└── src/                              # [予定] アプリケーション本体
-    ├── main.ts                       # 起動処理・各モジュールの組み立て
-    ├── config/                       # 定数・設定型・storageKeys.ts
-    ├── core/                         # ゲームループ・状態管理・入力・設定ストア
-    ├── world/                        # マップ・ライティング・コリジョン
-    ├── entities/                     # プレイヤー・敵・弾丸等のエンティティ
-    ├── weapons/                      # 武器パラメータ・射撃／リロード処理
-    ├── audio/                        # Web Audio API 効果音生成・再生
-    └── ui/                           # タイトル／ポーズ／リザルト／HUD 表示更新
+└── src/
+    ├── main.ts                       # 起動処理・レンダラ初期化・メインループ
+    ├── styles/
+    │   └── main.css                  # タクティカルダーク HUD / メニュー / タッチ操作スタイル
+    ├── config/
+    │   ├── storageKeys.ts            # localStorage キー定義（STORAGE_KEYS）
+    │   ├── gameTypes.ts              # 状態・武器・設定・CombatantIntent 型定義
+    │   └── gameConstants.ts          # マップ・武器・安全地帯・車両・補給物資定数
+    ├── audio/
+    │   └── soundManager.ts           # Web Audio API 効果音シンセ（銃声・車両エンジン等）
+    ├── core/
+    │   ├── settingsStore.ts          # 設定・ベスト記録の localStorage 読み書き
+    │   ├── inputController.ts        # PC（Pointer Lock / キーボード）＋モバイル仮想パッド入力統合
+    │   ├── cameraController.ts       # TPP / FPP 切替・ADS ズーム・スコープ・車両／降下カメラ
+    │   └── matchController.ts        # ゲーム進行状態（GamePhase）と試合ループの正本
+    ├── world/
+    │   ├── terrainAndColliders.ts    # 起伏地形・水面・ライティング・AABB 当たり判定／レイキャスト
+    │   ├── worldBuilder.ts           # 5拠点の進入可能建物・監視塔・コンテナ・岩／木生成
+    │   ├── safeZoneSystem.ts         # 5段階収縮の安全地帯／電磁エリア描画とダメージ判定
+    │   └── lootAndAirdropSystem.ts   # 物資・デスボックス・補給物資（赤煙・AWM）生成と取得
+    ├── entities/
+    │   ├── characterRig.ts           # 人型 3D モデル・装備可視化・パラシュート・FPP 武器ビューモデル
+    │   ├── combatant.ts              # プレイヤー／AI 共通の Combatant シミュレーション
+    │   ├── vehicleSystem.ts          # 運転可能なオフロード車両（6台）・乗車／衝突／爆発処理
+    │   └── botBrainSystem.ts         # AI ボット 24体の降下・物資回収・収縮移動・索敵・戦闘 AI
+    ├── weapons/
+    │   ├── weaponCatalog.ts          # 武器カタログ（素手・M4A1・UZ-9・Kar-98・M870・AWM）
+    │   └── shootingSystem.ts         # 弾道レイキャスト・トレースプール・防具軽減・車両被弾
+    └── ui/
+        ├── minimapRenderer.ts        # 2D Canvas ミニマップ・拡大マップ描画
+        ├── hudController.ts          # 差分更新型 HUD 表示（HP・弾薬・警告・スコープ・タッチ表示）
+        └── menuController.ts         # タイトル・ポーズ・設定・リザルト画面制御
 ```
 
 ### 詳細ドキュメント参照先
@@ -60,24 +80,23 @@ AIエージェントおよび開発者向けのプロジェクト共通規約で
 ### 命名規則
 | 対象 | Do（推奨） | Don't（禁止） |
 |---|---|---|
-| ファイル名（`src/**/*.ts`） | `camelCase.ts`（例: `gameLoop.ts`, `playerController.ts`, `storageKeys.ts`） | `GameLoop.ts` や `player_controller.ts` の混在 |
-| 型・クラス・インターフェース | `PascalCase`（例: `PlayerController`, `WeaponConfig`） | 小文字始まり・アンダースコア区切り |
-| 関数・変数・メソッド | `camelCase`（例: `updateMovement`, `raycastHit`） | `snake_case` との混在 |
+| ファイル名（`src/**/*.ts`） | `camelCase.ts`（例: `matchController.ts`, `storageKeys.ts`） | `MatchController.ts` や `match_controller.ts` の混在 |
+| 型・クラス・インターフェース | `PascalCase`（例: `Combatant`, `WeaponDef`） | 小文字始まり・アンダースコア区切り |
+| 関数・変数・メソッド | `camelCase`（例: `updateGameplay`, `raycast`） | `snake_case` との混在 |
 | 定数 | `UPPER_SNAKE_CASE`（例: `MAX_PITCH_RAD`, `DEFAULT_FOV`） | マジックナンバーの直書き |
 | CSS クラス・カスタムプロパティ | `kebab-case`（役割プレフィックス: ゲーム中 `hud-*`、メニュー `menu-*`） | `camelCase` と `kebab-case` の混在 |
 | ストレージキー | `'f_fps:<snake_case>'` 形式を `src/config/storageKeys.ts` の `STORAGE_KEYS` に集約 | 各ファイルへのキー文字列直書き |
 
 ### 状態管理の正本
-- ゲーム進行状態（`phase`: `'title' | 'playing' | 'paused' | 'gameover'`、HP、弾薬、スコア、ウェーブ等）の正本は `src/core/` の状態管理モジュールに一元化する。
-- 3D シーン更新層と HUD 表示層は正本の状態を参照またはイベント購読して描画のみを行い、DOM 側からゲーム状態を直接書き換えない。
-- マウス感度・音量等の永続設定は専用の設定ストア経由でのみ `localStorage` へ読み書きし、読み込み時の JSON 破損や型不正では安全なデフォルト値へフォールバックする。
+- ゲーム進行状態（`phase`: `'title' | 'dropping' | 'playing' | 'paused' | 'gameover'`、HP、弾薬、撃破数、生存数等）の正本は `src/core/matchController.ts` に一元化する。
+- 将来のオンラインマルチプレイ拡張を見据え、操作入力（`CombatantIntent`）とキャラクター処理（`Combatant`）を分離し、ローカル入力・AI ボット・将来のリモート受信で同一のシミュレーション層を使う。
+- 永続設定・ベスト記録は `src/core/settingsStore.ts` 経由でのみ `localStorage` に読み書きし、破損データでは安全なデフォルト値へフォールバックする。
 
 ### UIトーン・HUD 干渉回避基準
 - **トーン**: ミニマル・タクティカルダーク調（高視認性・低ノイズ）。
-- **配色**: ルート CSS 変数（`--hud-bg`, `--hud-fg`, `--hud-accent`, `--hud-warning`, `--hud-danger`）に集約し、個別ルールへの16進カラー直書きを極力避ける。
+- **配色**: `src/styles/main.css` のルート CSS 変数（`--hud-bg`, `--hud-fg`, `--hud-accent`, `--hud-warning`, `--hud-danger`）に集約する。
 - **余白・サイズ**: `4px` / `8px` の倍数を基準とする。
-- **Pointer Lock 干渉回避**: プレイ中の HUD レイヤーは `pointer-events: none` を基本とし、WebGL Canvas のクリック射撃・Pointer Lock 取得を妨げない。タイトル・ポーズ・リザルト等の操作パネル表示時のみ、該当パネルを `pointer-events: auto` にする。
+- **Pointer Lock / タッチ干渉回避**: `#hud-root` は `pointer-events: none` を基本とし、タッチボタン・仮想ジョイスティック・表示中の `.menu-overlay` パネルのみ `pointer-events: auto` にする。モバイル右画面カメラ操作は `<canvas>` の `touch*` イベントに直接バインドし、PC のマウスクリック・Pointer Lock を妨げない。
 
 ### ファイル分割の閾値
-- 1ファイル **300行目安**。超えそうな場合は `core/`・`world/`・`entities/`・`weapons/`・`audio/`・`ui/` の責務単位で分割する。
-- 機能追加と大規模な分割・リファクタリングは同一作業に混ぜず、別タスクとして実施する。
+- 1ファイル **300行目安**。超えそうな場合は `core/`・`world/`・`entities/`・`weapons/`・`audio/`・`ui/` の責務単位で分割する。現状 300 行をやや超えるファイル（`matchController.ts` 等）の分割リファクタリングは、`docs/DECISIONS.md` バックログに沿って機能追加とは別作業で実施する。
